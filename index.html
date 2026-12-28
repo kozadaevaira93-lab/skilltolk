@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillTolk — Знакомство с Авророй</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .aurora-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 14px 0 18px;
+      position: relative;
+    }
+    .aurora-float {
+      animation: auroraHover 3s ease-in-out infinite;
+      filter: drop-shadow(0 18px 28px rgba(28, 176, 246, 0.25));
+    }
+    @keyframes auroraHover {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .aurora-fly-in {
+      animation: flyIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes flyIn {
+      0% { opacity: 0; transform: translateY(40px) scale(0.7); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .speech-bubble {
+      background: #152229;
+      border: 1.5px solid #2b414b;
+      border-radius: 20px;
+      padding: 16px 18px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #f4f7f9;
+      position: relative;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 16px;
+      height: 16px;
+      background: #152229;
+      border-left: 1.5px solid #2b414b;
+      border-top: 1.5px solid #2b414b;
+    }
+    .topic-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: #152229;
+      border: 2px solid #263942;
+      border-bottom-width: 4px;
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: all 0.15s ease;
+    }
+    .topic-btn.selected {
+      border-color: var(--primary);
+      background: rgba(88, 204, 2, 0.16);
+      color: #bdf78d;
+    }
+    .step-screen { display: none; flex-direction: column; flex: 1; }
+    .step-screen.active { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="app-container" style="padding-bottom: 24px;">
+    <div class="top-bar">
+      <div class="logo">Skill<span>Tolk</span></div>
+      <a href="feed.html" id="skipLink" style="color:var(--muted);font-size:13px;text-decoration:none;display:none;">В ленту →</a>
+    </div>
+
+    <!-- ШАГ 1: Вылет Авроры и приветствие -->
+    <div class="step-screen active" id="stepWelcome">
+      <div class="aurora-stage aurora-fly-in">
+        <div class="aurora-float" id="auroraBot1"></div>
+      </div>
+
+      <div class="speech-bubble">
+        <b>Привет! Я Аврора ✨</b><br><br>
+        Я твой цифровой проводник. Помогу разобраться, как не попасться мошенникам, отличать дипфейки, защищать пароли и расскажу крутые факты об интернете.<br><br>
+        <b>А как зовут тебя?</b>
+      </div>
+
+      <button type="button" class="btn-primary" id="toRegBtn">Меня зовут…</button>
+      <button type="button" class="btn-secondary" id="toLoginShortcut">У меня уже есть аккаунт</button>
+    </div>
+
+    <!-- ШАГ 2: Регистрация / Вход -->
+    <div class="step-screen" id="stepAuth">
+      <h1 id="authHeading">Давай познакомимся!</h1>
+      <p class="subtitle" id="authDesc">Придумай ник, логин и пароль, чтобы твой прогресс сохранялся.</p>
+
+      <div class="chip-row" style="margin-bottom:16px;">
+        <button type="button" class="chip active" id="modeRegBtn">Регистрация</button>
+        <button type="button" class="chip" id="modeLogBtn">Вход</button>
+      </div>
+
+      <form id="regForm" style="display:flex;flex-direction:column;flex:1;">
+        <div class="input-group" id="nickWrap">
+          <input type="text" id="regNick" class="input" placeholder="Твой никнейм (как тебя звать)" maxlength="24">
+        </div>
+        <div class="input-group">
+          <input type="text" id="regLogin" class="input" placeholder="Придумай логин (латиницей)" required>
+        </div>
+        <div class="input-group">
+          <input type="password" id="regPass" class="input" placeholder="Придумай пароль" required>
+        </div>
+
+        <p id="regErr" style="color:var(--danger);font-size:13.5px;margin-bottom:10px;display:none;"></p>
+
+        <button type="submit" class="btn-primary" id="regDoneBtn">Готово</button>
+      </form>
+    </div>
+
+    <!-- ШАГ 3: Выбор тем от Авроры -->
+    <div class="step-screen" id="stepTopics">
+      <div class="aurora-stage aurora-fly-in" style="margin: 4px 0 12px;">
+        <div class="aurora-float" id="auroraBot2"></div>
+      </div>
+
+      <div class="speech-bubble" style="padding:12px 16px;margin-bottom:14px;">
+        Рада знакомству, <b id="greetUserName">друг</b>! 🚀<br>
+        <b>В чём ты хочешь разобраться?</b> Выбери одну или несколько тем:
+      </div>
+
+      <div id="topicsContainer" style="margin-bottom:14px;">
+        <button type="button" class="topic-btn selected" data-topic="infosec">
+          <span>🛡 Информационная безопасность</span><span>✓</span>
+        </button>
+        <button type="button" class="topic-btn" data-topic="deepfake">
+          <span>🎭 Распознавание дипфейков</span><span>+</span>
+        </button>
+        <button type="button" class="topic-btn" data-topic="passwords">
+          <span>🔐 Правильное создание паролей</span><span>+</span>
+        </button>
+        <button type="button" class="topic-btn" data-topic="links">
+          <span>🔗 Проверка ссылок</span><span>+</span>
+        </button>
+        <button type="button" class="topic-btn" data-topic="facts">
+          <span>💡 Интересные факты интернета</span><span>+</span>
+        </button>
+      </div>
+
+      <button type="button" class="btn-primary" id="startFeedBtn">Смотреть видео →</button>
+    </div>
+  </div>
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      /* SVG-робот Аврора в стиле ЕВЫ из ВАЛЛ-И */
+      function getAuroraSVG(happy) {
+        var eyePath = happy
+          ? '<path d="M56 76 Q66 64 76 76" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/><path d="M104 76 Q114 64 124 76" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>'
+          : '<ellipse cx="66" cy="74" rx="10" ry="7" fill="#38bdf8"/><ellipse cx="114" cy="74" rx="10" ry="7" fill="#38bdf8"/><circle cx="63" cy="71" r="2.5" fill="#fff"/><circle cx="111" cy="71" r="2.5" fill="#fff"/>';
+
+        return '<svg width="160" height="175" viewBox="0 0 180 200" xmlns="http://w3.org">' +
+          '<defs>' +
+            '<radialGradient id="bodyGrad" cx="35%" cy="25%" r="75%"><stop offset="0%" stop-color="#ffffff"/><stop offset="70%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/></radialGradient>' +
+            '<linearGradient id="visorGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#020617"/></linearGradient>' +
+          '</defs>' +
+          '<ellipse cx="90" cy="190" rx="34" ry="6" fill="rgba(56,189,248,0.28)"/>' +
+          '<path d="M46 112 C46 154 64 176 90 176 C116 176 134 154 134 112 C134 104 114 100 90 100 C66 100 46 104 46 112 Z" fill="url(#bodyGrad)"/>' +
+          '<ellipse cx="90" cy="134" rx="12" ry="4" fill="#38bdf8" opacity="0.75"/>' +
+          '<path d="M36 110 C22 118 20 144 32 156 C38 144 40 126 36 110 Z" fill="url(#bodyGrad)"/>' +
+          '<path d="M144 110 C158 118 160 144 148 156 C142 144 140 126 144 110 Z" fill="url(#bodyGrad)"/>' +
+          '<ellipse cx="90" cy="68" rx="48" ry="38" fill="url(#bodyGrad)"/>' +
+          '<rect x="48" y="48" width="84" height="44" rx="22" fill="url(#visorGrad)" stroke="#334155" stroke-width="2"/>' +
+          eyePath +
+          '<path d="M58 54 Q90 48 122 54" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2.5" stroke-linecap="round"/>' +
+        '</svg>';
+      }
+
+      document.getElementById('auroraBot1').innerHTML = getAuroraSVG(false);
+      document.getElementById('auroraBot2').innerHTML = getAuroraSVG(true);
+
+      var stepWelcome = document.getElementById('stepWelcome');
+      var stepAuth = document.getElementById('stepAuth');
+      var stepTopics = document.getElementById('stepTopics');
+
+      function showStep(stepEl) {
+        [stepWelcome, stepAuth, stepTopics].forEach(function (s) { s.classList.remove('active'); });
+        stepEl.classList.add('active');
+      }
+
+      if (SkillTolk.getCurrentLogin()) {
+        document.getElementById('skipLink').style.display = 'inline';
+      }
+
+      var isRegisterMode = true;
+      var modeRegBtn = document.getElementById('modeRegBtn');
+      var modeLogBtn = document.getElementById('modeLogBtn');
+      var nickWrap = document.getElementById('nickWrap');
+      var regErr = document.getElementById('regErr');
+
+      function setAuthMode(isReg) {
+        isRegisterMode = isReg;
+        regErr.style.display = 'none';
+        modeRegBtn.classList.toggle('active', isReg);
+        modeLogBtn.classList.toggle('active', !isReg);
+        nickWrap.style.display = isReg ? 'block' : 'none';
+        document.getElementById('authHeading').textContent = isReg ? 'Давай познакомимся!' : 'С возвращением!';
+      }
+
+      modeRegBtn.onclick = function () { setAuthMode(true); };
+      modeLogBtn.onclick = function () { setAuthMode(false); };
+
+      document.getElementById('toRegBtn').onclick = function () {
+        setAuthMode(true);
+        showStep(stepAuth);
+      };
+      document.getElementById('toLoginShortcut').onclick = function () {
+        setAuthMode(false);
+        showStep(stepAuth);
+      };
+
+      document.getElementById('regForm').onsubmit = function (e) {
+        e.preventDefault();
+        var nick = document.getElementById('regNick').value;
+        var login = document.getElementById('regLogin').value;
+        var pass = document.getElementById('regPass').value;
+
+        var res = isRegisterMode
+          ? SkillTolk.registerUser(login, pass, nick)
+          : SkillTolk.loginUser(login, pass);
+
+        if (!res.ok) {
+          regErr.textContent = res.error;
+          regErr.style.display = 'block';
+          return;
+        }
+
+        document.getElementById('greetUserName').textContent = res.user.name;
+        showStep(stepTopics);
+      };
+
+      var topicBtns = document.querySelectorAll('.topic-btn');
+      topicBtns.forEach(function (btn) {
+        btn.onclick = function () {
+          btn.classList.toggle('selected');
+          var mark = btn.querySelector('span:last-child');
+          mark.textContent = btn.classList.contains('selected') ? '✓' : '+';
+        };
+      });
+
+      document.getElementById('startFeedBtn').onclick = function () {
+        var selected = [];
+        document.querySelectorAll('.topic-btn.selected').forEach(function (btn) {
+          selected.push(btn.getAttribute('data-topic'));
+        });
+        SkillTolk.setUserTopics(selected);
+        window.location.href = 'feed.html';
+      };
+    })();
+  </script>
+</body>
+</html>

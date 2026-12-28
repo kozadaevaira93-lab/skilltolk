@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillTolk — Настройки</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-container">
+    <div class="top-bar">
+      <div class="logo">Настройки</div>
+    </div>
+
+    <div class="customizer-group">
+      <label>Анимации</label>
+      <div class="chip-row">
+        <button class="chip active" id="animOn">✨ Вкл</button>
+        <button class="chip" id="animOff">⏸ Меньше</button>
+      </div>
+    </div>
+
+    <div class="customizer-group">
+      <label>Звук</label>
+      <div class="chip-row">
+        <button class="chip active" id="soundOn">🔊 Вкл</button>
+        <button class="chip" id="soundOff">🔇 Выкл</button>
+      </div>
+    </div>
+
+    <div class="customizer-group">
+      <label>Сброс</label>
+      <p class="subtitle" style="margin-bottom:10px;">Удалить героя и прогресс.</p>
+      <button class="btn-secondary" id="reset" style="border-color:#ff4b4b;color:#ff8585;">
+        Сбросить всё
+      </button>
+    </div>
+
+    <a href="./index.html" class="btn-primary" style="margin-top:auto;">← Назад к герою</a>
+  </div>
+
+  <script src="./app.js?v=2"></script>
+  <script>
+  (function () {
+    'use strict';
+    var on = document.getElementById('animOn');
+    var off = document.getElementById('animOff');
+    var sndOn = document.getElementById('soundOn');
+    var sndOff = document.getElementById('soundOff');
+
+    function setAnim(enabled) {
+      document.body.classList.toggle('reduce-motion', !enabled);
+      on.classList.toggle('active', enabled);
+      off.classList.toggle('active', !enabled);
+      try { localStorage.setItem('skilltolk_anim', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+    on.addEventListener('click', function () { setAnim(true); });
+    off.addEventListener('click', function () { setAnim(false); });
+
+    function setSnd(enabled) {
+      SkillTolk.setSound(enabled);
+      sndOn.classList.toggle('active', enabled);
+      sndOff.classList.toggle('active', !enabled);
+      if (enabled) SkillTolk.Sound.click();
+    }
+    sndOn.addEventListener('click', function () { setSnd(true); });
+    sndOff.addEventListener('click', function () { setSnd(false); });
+
+    var savedAnim = 'on';
+    try { savedAnim = localStorage.getItem('skilltolk_anim') || 'on'; } catch (e) {}
+    setAnim(savedAnim !== 'off');
+    setSnd(SkillTolk.isSoundOn());
+
+    document.getElementById('reset').addEventListener('click', function () {
+      if (confirm('Сбросить героя и прогресс?')) {
+        SkillTolk.resetUser();
+        window.location.href = './index.html';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

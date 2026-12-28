@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillTolk — Профиль</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <div class="page">
+      <div class="topbar">
+        <div class="logo">Skill<span>Tolk</span></div>
+        <a href="settings.html" class="icon-btn" title="Настройки">⚙</a>
+      </div>
+
+      <div id="auroraAvatar" class="avatar-preview" style="width:116px;height:116px;border-radius:50%;background:radial-gradient(circle at 50% 35%, #1c3a4f 0%, #0d1922 100%);border:2px solid #38bdf8;"></div>
+      <h1 id="heroName" style="text-align:center;">Герой</h1>
+      <p id="heroLoginTag" style="text-align:center;color:var(--primary);font-weight:800;font-size:13.5px;margin-bottom:4px;">@guest</p>
+      <p id="heroLevelSub" class="subtitle" style="text-align:center;">Уровень 1 · XP 0</p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="statXp">0</div>
+          <div class="stat-lbl">XP</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statDone">0</div>
+          <div class="stat-lbl">Видео</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statLvl">1</div>
+          <div class="stat-lbl">Уровень</div>
+        </div>
+      </div>
+
+      <h2>Мои темы</h2>
+      <div id="userTopicsRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;"></div>
+
+      <h2>Прогресс</h2>
+      <p id="progressText" class="subtitle">Пройдено уроков 0 / 5</p>
+
+      <div id="storiesList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;"></div>
+
+      <a href="feed.html" class="btn-primary">Смотреть ленту →</a>
+      <button type="button" id="logoutBtn" class="btn-secondary" style="border-color:rgba(255,75,75,0.4);color:#ff8080;">
+        Выйти / Сменить аккаунт
+      </button>
+    </div>
+
+    <nav class="nav">
+      <a href="index.html"><span>🤖</span>Аврора</a>
+      <a href="feed.html"><span>🎬</span>Лента</a>
+      <a href="profile.html" class="active"><span>📊</span>Профиль</a>
+      <a href="settings.html"><span>⚙</span>Настройки</a>
+    </nav>
+  </div>
+
+  <script src="stories.js"></script>
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      if (!SkillTolk.getCurrentLogin()) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      var user = SkillTolk.loadUser();
+      var stories = SkillTolk.getStories();
+      var lvl = SkillTolk.levelFromXp(user.xp || 0);
+
+      document.getElementById('heroName').textContent = user.name || 'Герой';
+      document.getElementById('heroLoginTag').textContent = '@' + user.login;
+      document.getElementById('heroLevelSub').textContent = 'Уровень ' + lvl + ' · XP ' + (user.xp || 0);
+      document.getElementById('statXp').textContent = user.xp || 0;
+      document.getElementById('statDone').textContent = user.completed.length;
+      document.getElementById('statLvl').textContent = lvl;
+      document.getElementById('progressText').textContent = 'Пройдено уроков ' + user.completed.length + ' / ' + stories.length;
+
+      /* Аватар Авроры в профиле */
+      document.getElementById('auroraAvatar').innerHTML =
+        '<svg width="96" height="96" viewBox="0 0 180 200" xmlns="http://w3.org">' +
+          '<defs><radialGradient id="bG" cx="35%" cy="25%" r="75%"><stop offset="0%" stop-color="#ffffff"/><stop offset="70%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/></radialGradient></defs>' +
+          '<path d="M46 112 C46 154 64 176 90 176 C116 176 134 154 134 112 C134 104 114 100 90 100 C66 100 46 104 46 112 Z" fill="url(#bG)"/>' +
+          '<ellipse cx="90" cy="68" rx="48" ry="38" fill="url(#bG)"/>' +
+          '<rect x="48" y="48" width="84" height="44" rx="22" fill="#091016" stroke="#334155" stroke-width="2"/>' +
+          '<path d="M56 76 Q66 64 76 76" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>' +
+          '<path d="M104 76 Q114 64 124 76" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>' +
+        '</svg>';
+
+      /* Отображение выбранных тем */
+      var topicLabels = {
+        infosec: '🛡 Безопасность',
+        deepfake: '🎭 Дипфейки',
+        passwords: '🔐 Пароли',
+        links: '🔗 Проверка ссылок',
+        facts: '💡 Факты интернета'
+      };
+      var topicsRow = document.getElementById('userTopicsRow');
+      (user.topics || []).forEach(function (t) {
+        var span = document.createElement('span');
+        span.className = 'tag';
+        span.textContent = topicLabels[t] || t;
+        topicsRow.appendChild(span);
+      });
+
+      /* Список уроков */
+      var list = document.getElementById('storiesList');
+      stories.forEach(function (st) {
+        var isDone = user.completed.indexOf(st.id) !== -1;
+        var item = document.createElement('a');
+        item.href = 'feed.html';
+        item.className = 'gate-option';
+        item.style.textDecoration = 'none';
+        item.style.display = 'flex';
+        item.style.justifyContent = 'space-between';
+        item.style.alignItems = 'center';
+        if (isDone) item.classList.add('correct');
+        item.innerHTML = '<span>' + st.title + ' <small style="color:var(--muted);">' + st.tag + '</small></span>' +
+                         '<span>' + (isDone ? '✅' : '▶') + '</span>';
+        list.appendChild(item);
+      });
+
+      document.getElementById('logoutBtn').onclick = function () {
+        SkillTolk.logoutUser();
+        window.location.href = 'index.html';
+      };
+    })();
+  </script>
+</body>
+</html>

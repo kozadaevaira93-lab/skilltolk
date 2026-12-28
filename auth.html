@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillTolk — Вход и регистрация</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <div class="top-bar">
+      <div class="logo">Skill<span>Tolk</span></div>
+    </div>
+
+    <h1 id="authTitle">Создай аккаунт</h1>
+    <p id="authSub" class="subtitle">Придумай логин, пароль и ник — твой прогресс и видео сохранятся.</p>
+
+    <div class="chip-row" style="margin-bottom:18px;">
+      <button type="button" class="chip active" id="tabReg">Регистрация</button>
+      <button type="button" class="chip" id="tabLogin">Вход</button>
+    </div>
+
+    <form id="authForm">
+      <div class="input-group" id="nickGroup">
+        <input type="text" id="inputNick" class="input" placeholder="Никнейм (как тебя звать)" maxlength="24">
+      </div>
+      <div class="input-group">
+        <input type="text" id="inputLogin" class="input" placeholder="Логин (латиницей, например alex22)" required>
+      </div>
+      <div class="input-group">
+        <input type="password" id="inputPass" class="input" placeholder="Пароль" required>
+      </div>
+
+      <p id="authError" style="color:var(--danger);font-size:13.5px;margin-bottom:12px;display:none;"></p>
+
+      <button type="submit" class="btn-primary" id="submitBtn">Зарегистрироваться →</button>
+    </form>
+
+    <div id="savedProfilesBox" style="margin-top:24px;display:none;">
+      <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:8px;font-weight:800;text-transform:uppercase;">
+        Сохранённые профили на устройстве
+      </label>
+      <div id="savedProfilesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      var isRegister = true;
+      var tabReg = document.getElementById('tabReg');
+      var tabLogin = document.getElementById('tabLogin');
+      var nickGroup = document.getElementById('nickGroup');
+      var authTitle = document.getElementById('authTitle');
+      var authSub = document.getElementById('authSub');
+      var submitBtn = document.getElementById('submitBtn');
+      var errBox = document.getElementById('authError');
+
+      function setMode(reg) {
+        isRegister = reg;
+        errBox.style.display = 'none';
+        tabReg.classList.toggle('active', reg);
+        tabLogin.classList.toggle('active', !reg);
+        nickGroup.style.display = reg ? 'block' : 'none';
+        authTitle.textContent = reg ? 'Создай аккаунт' : 'С возвращением!';
+        authSub.textContent = reg
+          ? 'Придумай логин, пароль и ник — твой прогресс сохранится.'
+          : 'Введи свой логин и пароль, чтобы продолжить.';
+        submitBtn.textContent = reg ? 'Зарегистрироваться →' : 'Войти →';
+      }
+
+      tabReg.onclick = function () { setMode(true); };
+      tabLogin.onclick = function () { setMode(false); };
+
+      document.getElementById('authForm').onsubmit = function (e) {
+        e.preventDefault();
+        var nick = document.getElementById('inputNick').value;
+        var login = document.getElementById('inputLogin').value;
+        var pass = document.getElementById('inputPass').value;
+
+        var res = isRegister
+          ? SkillTolk.registerUser(login, pass, nick)
+          : SkillTolk.loginUser(login, pass);
+
+        if (!res.ok) {
+          errBox.textContent = res.error;
+          errBox.style.display = 'block';
+          return;
+        }
+        window.location.href = 'feed.html';
+      };
+
+      /* Отрисовка всех сохранённых профилей для быстрого входа */
+      var accounts = SkillTolk.getAllAccounts();
+      var keys = Object.keys(accounts);
+      if (keys.length > 0) {
+        document.getElementById('savedProfilesBox').style.display = 'block';
+        var list = document.getElementById('savedProfilesList');
+        keys.forEach(function (k) {
+          var acc = accounts[k];
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'gate-option';
+          btn.style.display = 'flex';
+          btn.style.justifyContent = 'space-between';
+          btn.style.alignItems = 'center';
+          btn.innerHTML = '<span><b>' + acc.name + '</b> <small style="color:var(--muted);">@' + acc.login + '</small></span>' +
+                          '<span style="color:var(--primary);font-size:12px;">' + (acc.xp || 0) + ' XP →</span>';
+          btn.onclick = function () {
+            setMode(false);
+            document.getElementById('inputLogin').value = acc.login;
+            document.getElementById('inputPass').focus();
+          };
+          list.appendChild(btn);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

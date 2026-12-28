@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillTolk — Сюжет</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app">
+    <div class="topbar" style="padding: 14px 16px 0;">
+      <a href="./feed.html" class="icon-btn">←</a>
+      <div class="logo">Сюжет</div>
+    </div>
+
+    <div class="page" id="page"></div>
+
+    <nav class="nav">
+      <a href="./index.html"><span>👤</span>Герой</a>
+      <a href="./feed.html"><span>🎬</span>Лента</a>
+      <a href="./profile.html"><span>📊</span>Профиль</a>
+      <a href="./settings.html"><span>⚙️</span>Настройки</a>
+    </nav>
+  </div>
+
+  <script src="./stories.js"></script>
+  <script src="./hero-svg.js?v=8"></script>
+  <script src="./app.js?v=2"></script>
+  <script>
+    (function () {
+      'use strict';
+      var user = SkillTolk.loadUser();
+      var params = new URLSearchParams(location.search);
+      var story = SkillTolk.getStory(params.get('id'));
+      var page = document.getElementById('page');
+
+      // Сцена
+      var scene = document.createElement('div');
+      scene.className = 'scene';
+      scene.style.height = '260px';
+      scene.appendChild(SkillTolk.createHeroScene(user, {
+        location: story.loc || 'street',
+        anim: 'idle',
+        emotion: 'calm'
+      }));
+      page.appendChild(scene);
+
+      // Мета
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.innerHTML = '<span class="tag">' + story.tag + '</span><span class="loc">📍 ' + story.title + '</span>';
+      page.appendChild(meta);
+
+      // Вопрос
+      var q = document.createElement('h2');
+      q.style.marginTop = '18px';
+      q.textContent = story.question;
+      page.appendChild(q);
+
+      // Варианты
+      var opts = document.createElement('div');
+      opts.style.marginTop = '10px';
+      var answered = false;
+      story.opts.forEach(function (text, i) {
+        var b = document.createElement('button');
+        b.className = 'gate-option';
+        b.textContent = text;
+        b.onclick = function () {
+          if (answered) return;
+          answered = true;
+          var all = opts.querySelectorAll('.gate-option');
+          for (var k = 0; k < all.length; k++) all[k].disabled = true;
+          if (all[story.correct]) all[story.correct].classList.add('correct');
+          if (i !== story.correct) b.classList.add('wrong');
+          SkillTolk.Sound[i === story.correct ? 'success' : 'error']();
+        };
+        opts.appendChild(b);
+      });
+      page.appendChild(opts);
+    })();
+  </script>
+</body>
+</html>
