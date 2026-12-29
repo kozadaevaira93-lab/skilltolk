@@ -1,11 +1,8 @@
-/* app.js — SkillTolk core: мульти-аккаунты, темы, Supabase + R2 лента, звук */
+/* app.js — SkillTolk core: мульти-аккаунты, темы, GitHub JSON лента, офлайн SW */
 (function () {
   'use strict';
 
-  /* === НАСТРОЙКИ SUPABASE (вставьте ваши ключи из Project Settings -> API) === */
-  var SUPABASE_URL = 'https://ВАШ_ПРОЕКТ.supabase.co';
-  var SUPABASE_ANON_KEY = 'ВАШ_SUPABASE_ANON_KEY';
-  /* ========================================================================== */
+  var GITHUB_JSON_URL = 'https://githubusercontent.com';
 
   var ACCOUNTS_KEY = 'skilltolk_accounts';
   var CURRENT_KEY = 'skilltolk_current_login';
@@ -127,7 +124,7 @@
     }
     return false;
   }
-  /* Звуки */
+
   var audioCtx = null;
   function ensureAudio() {
     if (!audioCtx) {
@@ -157,7 +154,6 @@
     notify:  function () { beep(880, 0.1); }
   };
 
-  /* Локальные резервные истории из stories.js */
   var STORIES = window.SKILLTOLK_STORIES || [];
   function getStories() { return STORIES; }
   function getFilteredStories() {
@@ -169,56 +165,31 @@
     return filtered.length ? filtered : STORIES;
   }
 
-  /* Умная подгрузка непросмотренных видео из Supabase + Cloudflare R2 */
-  async function fetchSmartFeed(limit) {
+  async function fetchSmartFeed(limit, excludeIds) {
     limit = limit || 10;
+    excludeIds = excludeIds || [];
     var u = loadUser();
     var topics = (u.topics && u.topics.length) ? u.topics : ['infosec', 'deepfake', 'passwords', 'links', 'facts'];
 
-    if (!SUPABASE_URL || SUPABASE_URL.indexOf('ВАШ_ПРОЕКТ') !== -1) {
-      return getFilteredStories();
-    }
-
     try {
-      var topicFilter = 'topic=in.(' + topics.join(',') + ')';
-      var url = SUPABASE_URL + '/rest/v1/videos?' + topicFilter + '&order=created_at.desc&limit=50';
-
-      var res = await fetch(url, {
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
-        }
-      });
-
-      if (!res.ok) throw new Error('Offline');
+      var res = await fetch(GITHUB_JSON_URL + '?t=' + Date.now());
+      if (!res.ok) throw new Error('No json yet');
       var rows = await res.json();
 
-      /* Исключаем уже пройденные видео и берём следующие 10 */
-      var unseen = rows.filter(function (r) {
+      var filtered = rows.filter(function (r) {
+        return topics.indexOf(r.topic) !== -1 && excludeIds.indexOf(r.id) === -1;
+      });
+      var unseen = filtered.filter(function (r) {
         return u.completed.indexOf(r.id) === -1;
       });
 
-      var batch = (unseen.length ? unseen : rows).slice(0, limit).map(function (r) {
-        return {
-          id: r.id,
-          topic: r.topic,
-          author: r.author || 'Аврора',
-          title: r.title,
-          tag: r.tag || '#урок',
-          video: r.video_url,
-          question: r.question,
-          opts: r.opts,
-          correct: r.correct,
-          explain: r.explain
-        };
-      });
-
-      if (batch.length) {
+      var batch = (unseen.length ? unseen : filtered).slice(0, limit);
+      if (batch.length && excludeIds.length === 0) {
         try { localStorage.setItem(OFFLINE_FEED_KEY, JSON.stringify(batch)); } catch (e) {}
-        return batch;
       }
-      return getFilteredStories();
+      return batch.length ? batch : getFilteredStories();
     } catch (e) {
+      if (excludeIds.length > 0) return [];
       try {
         var cached = JSON.parse(localStorage.getItem(OFFLINE_FEED_KEY) || '[]');
         if (cached.length) return cached;
@@ -228,6 +199,10 @@
   }
 
   function levelFromXp(xp) { return 1 + Math.floor(xp / 100); }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  }
 
   window.SkillTolk = {
     getAllAccounts: getAllAccounts,
