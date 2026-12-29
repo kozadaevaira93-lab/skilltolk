@@ -2,8 +2,7 @@
 (function () {
   'use strict';
 
- var GITHUB_JSON_URL = 'https://raw.' + 'https://githubusercontent.com';
-
+var GITHUB_JSON_URL = './videos.json';
 
   var ACCOUNTS_KEY = 'skilltolk_accounts';
   var CURRENT_KEY = 'skilltolk_current_login';
