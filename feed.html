@@ -2,341 +2,137 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SkillTolk — Лента</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
   <style>
-    .feed-stream {
-      height: calc(100vh - 64px);
-      overflow-y: scroll;
-      scroll-snap-type: y mandatory;
-      scroll-behavior: smooth;
-    }
-    .feed-stream::-webkit-scrollbar { display: none; }
-    .feed-card {
-      position: relative;
-      width: 100%;
-      height: calc(100vh - 64px);
-      scroll-snap-align: start;
-      background: #070c10;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .feed-card video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .video-fallback {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 50% 30%, #1c3547 0%, #091016 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-      color: var(--muted);
-    }
-    .feed-top-bar {
-      position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100%;
-      max-width: 440px;
-      padding: 0 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 40;
-      pointer-events: none;
-    }
-    .feed-top-bar > * { pointer-events: auto; }
-
-    .video-info-bar {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: 36px 16px 16px;
-      background: linear-gradient(180deg, rgba(11,18,22,0) 0%, rgba(11,18,22,0.85) 55%, #0b1216 100%);
-      z-index: 10;
-      transition: opacity 0.3s ease;
-    }
-
-    .quiz-drawer {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: 20px 14px 16px;
-      background: linear-gradient(180deg, rgba(11,18,22,0.92) 0%, #0b1216 20%);
-      border-top: 1.5px solid rgba(56, 189, 248, 0.35);
-      border-radius: 22px 22px 0 0;
-      z-index: 25;
-      transform: translateY(105%);
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 -12px 35px rgba(0,0,0,0.75);
-    }
-    .quiz-drawer.open { transform: translateY(0); }
-    .aurora-quiz-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .aurora-mini-badge {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: #152229;
-      border: 1.5px solid #38bdf8;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .explain-box {
-      background: rgba(255, 150, 0, 0.14);
-      border: 1px solid rgba(255, 150, 0, 0.45);
-      color: #ffd699;
-      border-radius: 14px;
-      padding: 10px 12px;
-      font-size: 13px;
-      line-height: 1.38;
-      display: none;
-    }
+    .feed-wrap { position: fixed; inset: 0 0 70px 0; overflow-y: scroll; scroll-snap-type: y mandatory; background: #000; }
+    .feed-wrap::-webkit-scrollbar { display: none; }
+    .slide { position: relative; width: 100%; height: 100%; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+    .slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: #000; }
+    .slide-bg { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+    .slide-overlay { position: relative; z-index: 3; padding: 20px 18px 24px; background: linear-gradient(transparent, rgba(0,0,0,0.88) 45%); }
+    .tag-pill { display: inline-block; background: rgba(28,176,246,0.25); border: 1px solid #1cb0f6; color: #7ce0ff; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; margin-bottom: 8px; }
+    .quiz-drawer { position: fixed; inset: 0; z-index: 50; background: rgba(7,12,16,0.92); backdrop-filter: blur(8px); display: none; flex-direction: column; justify-content: flex-end; padding: 20px; }
+    .quiz-drawer.open { display: flex; }
+    .quiz-box { background: #111c22; border: 1px solid rgba(255,255,255,0.12); border-radius: 24px; padding: 22px; max-width: 460px; width: 100%; margin: 0 auto; }
   </style>
 </head>
 <body>
-  <div class="app" style="padding-bottom:64px;">
-    <div class="feed-top-bar">
-      <div class="logo" style="text-shadow:0 2px 8px rgba(0,0,0,0.8);">Skill<span>Tolk</span></div>
-      <a href="index.html" class="loc" style="text-decoration:none;backdrop-filter:blur(8px);">Темы ▾</a>
+  <div class="feed-wrap" id="feedWrap"></div>
+
+  <div class="quiz-drawer" id="quizDrawer">
+    <div class="quiz-box">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+        <div id="quizAvatar" style="width:52px;height:52px;"></div>
+        <div>
+          <div style="font-size:12px;color:#1cb0f6;font-weight:800;text-transform:uppercase;">Проверка от Авроры</div>
+          <div id="quizQuestion" style="font-size:16px;font-weight:800;margin-top:2px;"></div>
+        </div>
+      </div>
+      <div id="quizOpts" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div id="quizFeedback" style="display:none;margin-top:14px;padding:12px;border-radius:14px;font-size:13.5px;line-height:1.4;"></div>
+      <button id="quizNextBtn" class="btn btn-primary" style="display:none;width:100%;margin-top:14px;">Дальше →</button>
     </div>
-
-    <div class="feed-stream" id="feedStream"></div>
-
-    <nav class="nav">
-      <a href="index.html"><span>🤖</span>Аврора</a>
-      <a href="feed.html" class="active"><span>🎬</span>Лента</a>
-      <a href="profile.html"><span>📊</span>Профиль</a>
-      <a href="settings.html"><span>⚙</span>Настройки</a>
-    </nav>
   </div>
 
+  <nav class="bottom-nav">
+    <a href="feed.html" class="nav-item active"><span>▶</span>Лента</a>
+    <a href="profile.html" class="nav-item"><span>★</span>Профиль</a>
+    <a href="settings.html" class="nav-item"><span>⚙</span>Настройки</a>
+  </nav>
+
   <script src="stories.js"></script>
+  <script src="hero-svg.js"></script>
   <script src="app.js"></script>
   <script>
-    (function () {
-      if (!SkillTolk.getCurrentLogin()) {
-        window.location.href = 'index.html';
-        return;
+    (async function () {
+      var wrap = document.getElementById('feedWrap');
+      var drawer = document.getElementById('quizDrawer');
+      var items = await SkillTolk.fetchSmartFeed(20, []);
+
+      if (window.HeroSVG) {
+        document.getElementById('quizAvatar').innerHTML = HeroSVG.render('happy');
       }
 
-      var user = SkillTolk.loadUser();
-      var stream = document.getElementById('feedStream');
+      items.forEach(function (item) {
+        var slide = document.createElement('div');
+        slide.className = 'slide';
 
-      function auroraMiniIcon(mood) {
-        var eyes = mood === 'happy'
-          ? '<path d="M9 17 Q13 12 17 17" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/><path d="M23 17 Q27 12 31 17" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>'
-          : '<circle cx="13" cy="16" r="3" fill="#38bdf8"/><circle cx="27" cy="16" r="3" fill="#38bdf8"/>';
-        return '<svg width="32" height="32" viewBox="0 0 40 40"><rect x="4" y="8" width="32" height="18" rx="9" fill="#091016" stroke="#38bdf8" stroke-width="1.5"/>' + eyes + '</svg>';
-      }
-
-      function scrollToNextCard(currentCard) {
-        var next = currentCard.nextElementSibling;
-        if (next) {
-          next.scrollIntoView({ behavior: 'smooth' });
+        if (item.video) {
+          var vid = document.createElement('video');
+          vid.src = item.video;
+          vid.playsInline = true;
+          vid.controls = true;
+          vid.preload = 'metadata';
+          vid.onended = function () { openQuiz(item); };
+          slide.appendChild(vid);
         } else {
-          stream.scrollTo({ top: 0, behavior: 'smooth' });
+          var bg = document.createElement('div');
+          bg.className = 'slide-bg';
+          bg.style.background = item.bg || 'linear-gradient(160deg,#111c22,#1a2f3a)';
+          bg.innerHTML = '<div style="font-size:54px;margin-bottom:16px;">' + (item.emoji || '🛡️') + '</div><p style="font-size:17px;line-height:1.5;max-width:340px;">' + (item.text || '') + '</p>';
+          slide.appendChild(bg);
         }
-      }
-      function renderCard(st) {
-        var card = document.createElement('div');
-        card.className = 'feed-card';
 
-        var videoSrc = st.video || ('videos/' + st.id + '.mp4');
-        var isDone = user.completed.indexOf(st.id) !== -1;
+        var ov = document.createElement('div');
+        ov.className = 'slide-overlay';
+        ov.innerHTML =
+          '<span class="tag-pill">' + (item.tag || '#урок') + '</span>' +
+          '<h3 style="font-size:18px;margin-bottom:4px;">' + item.title + '</h3>' +
+          '<div style="font-size:13px;color:#8fa3ad;margin-bottom:12px;">' + (item.author || 'Аврора') + '</div>' +
+          '<button class="btn btn-primary" style="width:100%;" data-quiz="1">Пройти вопрос от Авроры →</button>';
 
-        var fallback = document.createElement('div');
-        fallback.className = 'video-fallback';
-        fallback.innerHTML =
-          '<div style="font-size:44px;margin-bottom:10px;">🎬</div>' +
-          '<div style="font-weight:800;color:#fff;font-size:17px;margin-bottom:6px;">' + st.title + '</div>' +
-          '<div style="font-size:13px;max-width:280px;">Видео воспроизводится… (Вопрос появится автоматически)</div>';
-        card.appendChild(fallback);
+        ov.querySelector('[data-quiz]').onclick = function () { openQuiz(item); };
+        slide.appendChild(ov);
+        wrap.appendChild(slide);
+      });
 
-        var video = document.createElement('video');
-        video.src = videoSrc;
-        video.playsInline = true;
-        video.muted = false;
-        video.onerror = function () {
-          video.style.display = 'none';
-          card.dataset.demoMode = 'true';
-        };
-        video.onloadeddata = function () {
-          fallback.style.display = 'none';
-        };
-        video.onclick = function () {
-          video.paused ? video.play() : video.pause();
-        };
-        card.appendChild(video);
+      function openQuiz(item) {
+        var qEl = document.getElementById('quizQuestion');
+        var optsEl = document.getElementById('quizOpts');
+        var fbEl = document.getElementById('quizFeedback');
+        var nextBtn = document.getElementById('quizNextBtn');
 
-        var infoBar = document.createElement('div');
-        infoBar.className = 'video-info-bar';
-        infoBar.innerHTML =
-          '<div class="author-bar">' +
-            '<div class="author-meta">' +
-              '<div class="author-name">' + (st.author || 'Аврора') + ' · ' + st.title + '</div>' +
-              '<div class="author-sub"><span class="tag">' + (st.tag || '#урок') + '</span>' +
-              (isDone ? '<span style="color:#58cc02;font-weight:800;">✅ Пройдено</span>' : '') + '</div>' +
-            '</div>' +
-          '</div>';
-        card.appendChild(infoBar);
+        qEl.textContent = item.question;
+        optsEl.innerHTML = '';
+        fbEl.style.display = 'none';
+        nextBtn.style.display = 'none';
 
-        var drawer = document.createElement('div');
-        drawer.className = 'quiz-drawer';
-
-        var badge = document.createElement('div');
-        badge.className = 'aurora-mini-badge';
-        badge.innerHTML = auroraMiniIcon('calm');
-
-        var head = document.createElement('div');
-        head.className = 'aurora-quiz-head';
-        head.appendChild(badge);
-
-        var qTitle = document.createElement('div');
-        qTitle.style.fontSize = '14px';
-        qTitle.style.fontWeight = '800';
-        qTitle.style.lineHeight = '1.3';
-        qTitle.textContent = st.question;
-        head.appendChild(qTitle);
-        drawer.appendChild(head);
-
-        var optsBox = document.createElement('div');
-        optsBox.className = 'gate-options';
-
-        var explainBox = document.createElement('div');
-        explainBox.className = 'explain-box';
-
-        st.opts.forEach(function (optText, idx) {
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'gate-option';
-          btn.textContent = optText;
-          btn.onclick = function () {
-            var allBtns = optsBox.querySelectorAll('button');
-            allBtns.forEach(function (b) { b.disabled = true; });
-
-            if (idx === st.correct) {
-              btn.classList.add('correct');
-              badge.innerHTML = auroraMiniIcon('happy');
+        (item.opts || []).forEach(function (optText, idx) {
+          var b = document.createElement('button');
+          b.className = 'btn';
+          b.style.cssText = 'width:100%;text-align:left;background:#152229;border:1.5px solid #263942;color:#fff;padding:14px;border-radius:14px;font-size:14px;';
+          b.textContent = optText;
+          b.onclick = function () {
+            Array.from(optsEl.children).forEach(function (btn) { btn.disabled = true; });
+            var ok = idx === item.correct;
+            b.style.borderColor = ok ? '#58cc02' : '#ff4b4b';
+            b.style.background = ok ? 'rgba(88,204,2,0.18)' : 'rgba(255,75,75,0.18)';
+            fbEl.style.display = 'block';
+            fbEl.style.background = ok ? 'rgba(88,204,2,0.12)' : 'rgba(255,75,75,0.12)';
+            fbEl.style.color = ok ? '#a3f567' : '#ff9999';
+            fbEl.textContent = ok ? '✅ Верно! +20 XP' : '❌ ' + (item.explain || 'Попробуй ещё раз!');
+            if (ok) {
               SkillTolk.Sound.success();
-              if (SkillTolk.markCompleted(st.id)) {
-                SkillTolk.addXp(25);
-              }
-              setTimeout(function () {
-                scrollToNextCard(card);
-              }, 1100);
+              SkillTolk.addXp(20);
+              SkillTolk.markCompleted(item.id);
             } else {
-              btn.classList.add('wrong');
-              if (allBtns[st.correct]) allBtns[st.correct].classList.add('correct');
               SkillTolk.Sound.error();
-              explainBox.innerHTML = '<b>Почему так:</b> ' + (st.explain || 'Будь внимательнее в сети!') +
-                '<div style="margin-top:6px;font-size:11.5px;opacity:0.85;">Листаем дальше…</div>';
-              explainBox.style.display = 'block';
-              setTimeout(function () {
-                scrollToNextCard(card);
-              }, 3800);
             }
+            nextBtn.style.display = 'block';
           };
-          optsBox.appendChild(btn);
+          optsEl.appendChild(b);
         });
-        drawer.appendChild(optsBox);
-        drawer.appendChild(explainBox);
-        card.appendChild(drawer);
 
-        function openQuiz() {
-          infoBar.style.opacity = '0';
-          drawer.classList.add('open');
-        }
+        nextBtn.onclick = function () {
+          drawer.classList.remove('open');
+          wrap.scrollBy({ top: wrap.clientHeight, behavior: 'smooth' });
+        };
 
-        video.onended = openQuiz;
-
-        var touchStartY = 0;
-        card.addEventListener('touchstart', function (e) {
-          touchStartY = e.touches[0].clientY;
-        }, { passive: true });
-        card.addEventListener('touchmove', function (e) {
-          if (!drawer.classList.contains('open') && touchStartY - e.touches[0].clientY > 40) {
-            video.pause();
-            openQuiz();
-          }
-        }, { passive: true });
-
-        card._openQuiz = openQuiz;
-        return card;
+        drawer.classList.add('open');
       }
-
-            var demoTimer = null;
-      var loadedIds = [];
-      var isLoadingMore = false;
-
-      var obs = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          var card = entry.target;
-          var vid = card.querySelector('video');
-          if (entry.isIntersecting) {
-            clearTimeout(demoTimer);
-            if (vid && vid.style.display !== 'none') {
-              vid.currentTime = 0;
-              vid.play().catch(function () { vid.muted = true; vid.play(); });
-            } else {
-              demoTimer = setTimeout(function () {
-                if (card._openQuiz) card._openQuiz();
-              }, 3000);
-            }
-
-            /* Если дошли до конца текущей порции — подгружаем следующие 10 видео */
-            var cards = Array.from(stream.querySelectorAll('.feed-card'));
-            if (cards.indexOf(card) >= cards.length - 2) {
-              loadMoreVideos();
-            }
-          } else {
-            if (vid && vid.style.display !== 'none') vid.pause();
-          }
-        });
-      }, { threshold: 0.65 });
-
-      function loadMoreVideos() {
-        if (isLoadingMore) return;
-        isLoadingMore = true;
-
-        SkillTolk.fetchSmartFeed(10, loadedIds).then(function (stories) {
-          stories.forEach(function (st) {
-            if (loadedIds.indexOf(st.id) === -1) {
-              loadedIds.push(st.id);
-              var cardEl = renderCard(st);
-              stream.appendChild(cardEl);
-              obs.observe(cardEl);
-            }
-          });
-          isLoadingMore = false;
-        }).catch(function () {
-          isLoadingMore = false;
-        });
-      }
-
-      /* Первая загрузка при открытии ленты */
-      loadMoreVideos();
     })();
   </script>
 </body>
