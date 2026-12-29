@@ -2,7 +2,8 @@
 (function () {
   'use strict';
 
-  var GITHUB_JSON_URL = 'https://githubusercontent.com' + '/kozadaevaira93-lab/skilltolk/main/videos.json';
+ var GITHUB_JSON_URL = 'https://raw.' + 'https://githubusercontent.com';
+
 
   var ACCOUNTS_KEY = 'skilltolk_accounts';
   var CURRENT_KEY = 'skilltolk_current_login';
