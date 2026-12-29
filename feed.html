@@ -52,10 +52,11 @@
       var drawer = document.getElementById('quizDrawer');
       var items = await SkillTolk.fetchSmartFeed(20, []);
 
-      if (window.HeroSVG) {
-        document.getElementById('quizAvatar').innerHTML = HeroSVG.render('happy');
-      }
-
+   if (window.HeroSVG && typeof HeroSVG.render === 'function') {
+  document.getElementById('quizAvatar').innerHTML = HeroSVG.render('happy');
+} else {
+  document.getElementById('quizAvatar').innerHTML = '<div style="width:52px;height:52px;border-radius:50%;background:#152229;border:2px solid #1cb0f6;display:flex;align-items:center;justify-content:center;font-size:26px;">🤖</div>';
+}
       items.forEach(function (item) {
         var slide = document.createElement('div');
         slide.className = 'slide';
