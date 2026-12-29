@@ -8,11 +8,12 @@
   <link rel="manifest" href="manifest.json">
   <style>
     .feed-wrap { position: fixed; inset: 0 0 70px 0; overflow-y: scroll; scroll-snap-type: y mandatory; background: #000; }
+    .feed-wrap.locked { overflow-y: hidden; touch-action: none; }
     .feed-wrap::-webkit-scrollbar { display: none; }
     .slide { position: relative; width: 100%; height: 100%; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
-   .slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; background: #000; }
+    .slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; background: #000; }
     .slide-bg { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
-    .slide-overlay { position: relative; z-index: 3; padding: 20px 18px 24px; background: linear-gradient(transparent, rgba(0,0,0,0.88) 45%); }
+    .slide-overlay { position: relative; z-index: 3; padding: 20px 18px 22px; background: linear-gradient(transparent, rgba(0,0,0,0.85) 55%); pointer-events: none; }
     .tag-pill { display: inline-block; background: rgba(28,176,246,0.25); border: 1px solid #1cb0f6; color: #7ce0ff; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; margin-bottom: 8px; }
     .quiz-drawer { position: fixed; inset: 0; z-index: 50; background: rgba(7,12,16,0.92); backdrop-filter: blur(8px); display: none; flex-direction: column; justify-content: flex-end; padding: 20px; }
     .quiz-drawer.open { display: flex; }
@@ -25,7 +26,7 @@
   <div class="quiz-drawer" id="quizDrawer">
     <div class="quiz-box">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-        <div id="quizAvatar" style="width:52px;height:52px;"></div>
+        <div id="quizAvatar" style="width:52px;height:52px;flex-shrink:0;"></div>
         <div>
           <div style="font-size:12px;color:#1cb0f6;font-weight:800;text-transform:uppercase;">Проверка от Авроры</div>
           <div id="quizQuestion" style="font-size:16px;font-weight:800;margin-top:2px;"></div>
@@ -51,24 +52,28 @@
       var wrap = document.getElementById('feedWrap');
       var drawer = document.getElementById('quizDrawer');
       var items = await SkillTolk.fetchSmartFeed(20, []);
+      var slidesData = [];
+      var currentIdx = 0;
 
-   if (window.HeroSVG && typeof HeroSVG.render === 'function') {
-  document.getElementById('quizAvatar').innerHTML = HeroSVG.render('happy');
-} else {
-  document.getElementById('quizAvatar').innerHTML = '<div style="width:52px;height:52px;border-radius:50%;background:#152229;border:2px solid #1cb0f6;display:flex;align-items:center;justify-content:center;font-size:26px;">🤖</div>';
-}
-      items.forEach(function (item) {
+      if (window.HeroSVG && typeof HeroSVG.render === 'function') {
+        document.getElementById('quizAvatar').innerHTML = HeroSVG.render('happy');
+      } else {
+        document.getElementById('quizAvatar').innerHTML = '<div style="width:52px;height:52px;border-radius:50%;background:#152229;border:2px solid #1cb0f6;display:flex;align-items:center;justify-content:center;font-size:26px;">🤖</div>';
+      }
+
+      items.forEach(function (item, idx) {
         var slide = document.createElement('div');
         slide.className = 'slide';
+        var vidEl = null;
 
         if (item.video) {
-          var vid = document.createElement('video');
-          vid.src = item.video;
-          vid.playsInline = true;
-          vid.controls = true;
-          vid.preload = 'metadata';
-          vid.onended = function () { openQuiz(item); };
-          slide.appendChild(vid);
+          vidEl = document.createElement('video');
+          vidEl.src = item.video;
+          vidEl.playsInline = true;
+          vidEl.controls = true;
+          vidEl.preload = 'metadata';
+          vidEl.onended = function () { openQuiz(item, idx); };
+          slide.appendChild(vidEl);
         } else {
           var bg = document.createElement('div');
           bg.className = 'slide-bg';
@@ -82,15 +87,36 @@
         ov.innerHTML =
           '<span class="tag-pill">' + (item.tag || '#урок') + '</span>' +
           '<h3 style="font-size:18px;margin-bottom:4px;">' + item.title + '</h3>' +
-          '<div style="font-size:13px;color:#8fa3ad;margin-bottom:12px;">' + (item.author || 'Аврора') + '</div>' +
-          '<button class="btn btn-primary" style="width:100%;" data-quiz="1">Пройти вопрос от Авроры →</button>';
+          '<div style="font-size:13px;color:#8fa3ad;">' + (item.author || 'Аврора') + '</div>';
 
-        ov.querySelector('[data-quiz]').onclick = function () { openQuiz(item); };
         slide.appendChild(ov);
         wrap.appendChild(slide);
+        slidesData.push({ item: item, video: vidEl, answered: !item.video });
       });
 
-      function openQuiz(item) {
+      function updateLock() {
+        var cur = slidesData[currentIdx];
+        if (cur && cur.video && !cur.answered) {
+          wrap.classList.add('locked');
+        } else {
+          wrap.classList.remove('locked');
+        }
+      }
+
+      wrap.addEventListener('scroll', function () {
+        var newIdx = Math.round(wrap.scrollTop / wrap.clientHeight);
+        if (newIdx !== currentIdx && slidesData[newIdx]) {
+          if (slidesData[currentIdx] && slidesData[currentIdx].video) {
+            slidesData[currentIdx].video.pause();
+          }
+          currentIdx = newIdx;
+          updateLock();
+        }
+      });
+
+      updateLock();
+
+      function openQuiz(item, idx) {
         var qEl = document.getElementById('quizQuestion');
         var optsEl = document.getElementById('quizOpts');
         var fbEl = document.getElementById('quizFeedback');
@@ -101,14 +127,14 @@
         fbEl.style.display = 'none';
         nextBtn.style.display = 'none';
 
-        (item.opts || []).forEach(function (optText, idx) {
+        (item.opts || []).forEach(function (optText, optIdx) {
           var b = document.createElement('button');
           b.className = 'btn';
           b.style.cssText = 'width:100%;text-align:left;background:#152229;border:1.5px solid #263942;color:#fff;padding:14px;border-radius:14px;font-size:14px;';
           b.textContent = optText;
           b.onclick = function () {
             Array.from(optsEl.children).forEach(function (btn) { btn.disabled = true; });
-            var ok = idx === item.correct;
+            var ok = optIdx === item.correct;
             b.style.borderColor = ok ? '#58cc02' : '#ff4b4b';
             b.style.background = ok ? 'rgba(88,204,2,0.18)' : 'rgba(255,75,75,0.18)';
             fbEl.style.display = 'block';
@@ -122,6 +148,8 @@
             } else {
               SkillTolk.Sound.error();
             }
+            if (slidesData[idx]) slidesData[idx].answered = true;
+            updateLock();
             nextBtn.style.display = 'block';
           };
           optsEl.appendChild(b);
