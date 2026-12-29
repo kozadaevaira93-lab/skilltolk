@@ -1,7 +1,8 @@
 /* app.js — SkillTolk core: мульти-аккаунты, темы, GitHub JSON лента, офлайн SW */
 (function () {
   'use strict';
-var GITHUB_JSON_URL = 'https://githubusercontent.com' + '/kozadaevaira93-lab/skilltolk/main/videos.json';
+
+  var GITHUB_JSON_URL = 'https://githubusercontent.com' + '/kozadaevaira93-lab/skilltolk/main/videos.json';
 
   var ACCOUNTS_KEY = 'skilltolk_accounts';
   var CURRENT_KEY = 'skilltolk_current_login';
